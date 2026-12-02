@@ -861,6 +861,39 @@ test('legacy agency_key remains supported and repeated unkeyed inputs get unique
 });
 
 for (const groupTimetablesIntoPages of [true, false]) {
+  test(`automatic timetables include services with only added dates (grouped=${groupTimetablesIntoPages})`, async (t) => {
+    const { config } = setup(t, {
+      'timetables.txt': null,
+      'timetable_pages.txt': null,
+      'calendar.txt':
+        fixtureFiles['calendar.txt'] +
+        'alternate,0,0,0,0,0,0,0,20260101,20261231\n',
+      'calendar_dates.txt':
+        'service_id,date,exception_type\nalternate,20260621,1\nalternate,20260622,1\nalternate,20260701,1\n',
+      'trips.txt': fixtureFiles['trips.txt'] + '4,alternate,alt,0\n',
+      'stop_times.txt':
+        fixtureFiles['stop_times.txt'] +
+        'alt,11:00:00,11:00:00,A,1\nalt,11:10:00,11:10:00,B,2\n',
+    });
+    await gtfsToHtml({
+      ...config,
+      groupTimetablesIntoPages,
+      endDate: '2026-06-30',
+    });
+    const timetables = pages(config.outputPath).flatMap(
+      (page) => page.consolidatedTimetables,
+    );
+    assert.deepEqual(timetables.map((row) => row.trip_ids).sort(), [
+      ['alt'],
+      ['back'],
+      ['out'],
+    ]);
+    const alternate = timetables.find((row) => row.trip_ids.includes('alt'));
+    assert.equal(alternate.start_date, 20260621);
+    assert.equal(alternate.end_date, 20260622);
+    assert.deepEqual(alternate.service_ids, ['alternate']);
+  });
+
   for (const [name, baseDays, extraDays, expected] of [
     [
       'daily plus weekend',

@@ -708,10 +708,7 @@ const convertRoutesToTimetablePages = async (
       }
 
       for (const calendarDates of Object.values(calendarDateGroups)) {
-        const tripsForCalendarDates = trips.filter((trip) =>
-          some(calendarDates, { service_id: trip.service_id }),
-        );
-        if (tripsForCalendarDates.length > 0) {
+        if (directionServiceIds.has(calendarDates[0].service_id)) {
           timetables.push(
             createTimetable({
               route,
@@ -1100,11 +1097,13 @@ const getCalendarsFromConfig = async (data: GtfsReader, config: Config) => {
     : null;
   const calendars = (await data.calendars()).filter(
     (row) =>
-      (!end || row.start_date <= end) && (!start || row.end_date >= start),
+      calendarToCalendarCode(row) !== '0000000' &&
+      (!end || row.start_date <= end) &&
+      (!start || row.end_date >= start),
   );
   const serviceIds = new Set(calendars.map((row) => row.service_id));
   const calendarDates = (
-    await data.calendarDates({ exception_type: 1 })
+    await data.calendarDates({ exception_type: 1 }, [], [['date', 'ASC']])
   ).filter(
     (row) =>
       !serviceIds.has(row.service_id) &&
@@ -1644,7 +1643,7 @@ const formatTimetables = async (
           timetable,
           config,
         );
-        const serviceIds = new Set();
+        const serviceIds = new Set<string>();
 
         // Add all service IDs from calendars
         for (const calendar of calendars) {
@@ -1731,7 +1730,7 @@ const formatTimetables = async (
           noPickupSymbol: config.noPickupSymbol,
           interpolatedStopSymbol: config.interpolatedStopSymbol,
           orientation: timetable.orientation || config.defaultOrientation,
-          service_ids: Array.from(serviceIds),
+          service_ids: timetable.service_ids ?? Array.from(serviceIds),
           dayList,
           dayListLong: formatDaysLong(dayList, config),
         });
@@ -1876,7 +1875,6 @@ const getDataForTimetablePageById = async (
   let calendarCode: string | undefined;
   let calendars;
   let calendarDates;
-  let serviceId;
   let directionId: number | null = null;
   const parts = timetablePageId?.split('|') ?? [];
   if (parts.length > 2) {
@@ -1918,9 +1916,9 @@ const getDataForTimetablePageById = async (
     );
   }
 
+  const serviceIds = new Set(trips.map((trip) => trip.service_id));
   if (/^[01]*$/.test(calendarCode ?? '')) {
     const configured = await getCalendarsFromConfig(data, config);
-    const serviceIds = new Set(trips.map((trip) => trip.service_id));
     calendars =
       groupCalendarsByActiveDays(
         configured.calendars.filter((calendar) =>
@@ -1928,11 +1926,19 @@ const getDataForTimetablePageById = async (
         ),
       ).find((group) => calendarToCalendarCode(group[0]) === calendarCode) ??
       [];
+  } else if (/^\d{8}(_\d{8})*$/.test(calendarCode ?? '')) {
+    const configured = await getCalendarsFromConfig(data, config);
+    const groups = groupBy(
+      configured.calendarDates.filter((row) => serviceIds.has(row.service_id)),
+      'service_id',
+    );
+    calendarDates = Object.values(groups)
+      .filter((rows) => rows.map((row) => row.date).join('_') === calendarCode)
+      .flat();
   } else {
-    serviceId = calendarCode;
     calendarDates = await data.calendarDates({
       exception_type: 1,
-      service_id: serviceId,
+      service_id: calendarCode,
     });
   }
 
@@ -2083,10 +2089,7 @@ const getTimetablePageById = async (
       }
 
       for (const calendarDates of Object.values(calendarDateGroups)) {
-        const tripsForCalendarDates = trips.filter((trip) =>
-          some(calendarDates, { service_id: trip.service_id }),
-        );
-        if (tripsForCalendarDates.length > 0) {
+        if (directionServiceIds.has(calendarDates[0].service_id)) {
           timetables.push(
             createTimetable({
               route: routes[0],
