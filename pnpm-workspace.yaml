@@ -2,7 +2,15 @@ allowBuilds:
   puppeteer: true
 
 minimumReleaseAgeExclude:
-  - '@maplibre/maplibre-gl-geocoder@1.9.5'
+  - '@turf/boolean-point-on-line@7.5.1'
+  - '@turf/clean-coords@7.5.1'
+  - '@turf/clone@7.5.1'
+  - '@turf/helpers@7.5.1'
+  - '@turf/invariant@7.5.1'
+  - '@turf/meta@7.5.1'
+  - '@turf/simplify@7.5.1'
+  - rolldown-plugin-dts@0.30.3
+  - tsdown@0.23.8
 
 overrides:
   minimatch@>=7.0.0 <11.0.1: ^11.0.9

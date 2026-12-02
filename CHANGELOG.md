@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fix for routes whose service has all seven weekday flags set to zero in `calendar.txt` and runs only on dates added in `calendar_dates.txt`.
 
+### Updated
+
+- Dependency updates
+
 ## [2.15.1] - 2026-11-25
 
 ### Fixed
