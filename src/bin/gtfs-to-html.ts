@@ -4,12 +4,14 @@ import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import { isGtfsError } from 'gtfs';
 
+import packageJson from '../../package.json' with { type: 'json' };
 import { getConfig } from '../lib/file-utils.js';
 import { formatError, formatStackTrace } from '../lib/log-utils.ts';
 import gtfsToHtml, { isGtfsToHtmlError } from '../index.js';
 
 const { argv } = yargs(hideBin(process.argv))
   .usage('Usage: $0 --configPath ./config.json')
+  .version(packageJson.version)
   .help()
   .option('c', {
     alias: 'configPath',
