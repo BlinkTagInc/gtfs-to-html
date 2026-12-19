@@ -1,4 +1,4 @@
-/* global maplibregl, geojson, mapStyleUrl, MaplibreGeocoder */
+/* global isValidHttpUrl, maplibregl, geojson, mapStyleUrl, MaplibreGeocoder */
 
 function formatRouteColor(route) {
   return route.route_color || '#000000';
@@ -9,13 +9,14 @@ function formatRouteTextColor(route) {
 }
 
 function formatRoute(route) {
-  const element = route.route_url
+  const hasLink = isValidHttpUrl(route.route_url);
+  const element = hasLink
     ? document.createElement('a')
     : document.createElement('div');
 
   element.className = 'map-route-item';
 
-  if (route.route_url) {
+  if (hasLink) {
     element.href = route.route_url;
   }
 
@@ -34,7 +35,7 @@ function formatRoute(route) {
     route.route_long_name ?? `Route ${route.route_short_name}`;
   element.appendChild(routeName);
 
-  return element.outerHTML;
+  return element;
 }
 
 function formatRoutePopup(features) {
@@ -48,11 +49,10 @@ function formatRoutePopup(features) {
   }
 
   features.forEach((feature) => {
-    const routeHTML = formatRoute(feature.properties);
-    container.insertAdjacentHTML('beforeend', routeHTML);
+    container.appendChild(formatRoute(feature.properties));
   });
 
-  return container.outerHTML;
+  return container;
 }
 
 function formatStopPopup(feature) {
@@ -87,8 +87,7 @@ function formatStopPopup(feature) {
   const routeList = document.createElement('div');
   routeList.className = 'route-list';
   routes.forEach((route) => {
-    const routeHTML = formatRoute(route);
-    routeList.insertAdjacentHTML('beforeend', routeHTML);
+    routeList.appendChild(formatRoute(route));
   });
   container.appendChild(routeList);
 
@@ -100,7 +99,7 @@ function formatStopPopup(feature) {
   streetviewLink.textContent = 'View on Streetview';
   container.appendChild(streetviewLink);
 
-  return container.outerHTML;
+  return container;
 }
 
 function getBounds(geojson) {
@@ -578,7 +577,7 @@ function handleClick(event, map) {
 function showStopPopup(map, feature) {
   new maplibregl.Popup()
     .setLngLat(feature.geometry.coordinates)
-    .setHTML(formatStopPopup(feature))
+    .setDOMContent(formatStopPopup(feature))
     .addTo(map);
 }
 
@@ -612,7 +611,7 @@ function showRoutePopup(map, features, lngLat) {
 
   new maplibregl.Popup()
     .setLngLat(lngLat)
-    .setHTML(formatRoutePopup(routes))
+    .setDOMContent(formatRoutePopup(routes))
     .addTo(map);
 }
 

@@ -1,5 +1,7 @@
 import { every } from 'lodash-es';
 
+export { default as isValidHttpUrl } from './is-valid-http-url.ts';
+
 interface DayListTrip {
   dayList?: string;
 }

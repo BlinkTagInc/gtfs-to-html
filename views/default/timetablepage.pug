@@ -68,5 +68,5 @@ include formatting_functions.pug
 
   if config.showMap
     script.
-        const { alertPatterns, gtfsRealtimeUrls, mapStyleUrl, routeData, stopData, pageData: { routeIds, tripIds,  stopIds, geojsons } } = !{JSON.stringify(prepareMapData(timetablePage, config))};
+        const { alertPatterns, gtfsRealtimeUrls, mapStyleUrl, routeData, stopData, pageData: { routeIds, tripIds,  stopIds, geojsons } } = !{serializeForScript(prepareMapData(timetablePage, config))};
         createMaps();

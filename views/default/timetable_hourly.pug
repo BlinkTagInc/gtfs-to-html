@@ -27,4 +27,5 @@
 - const firstTripStartTime = firstStop.trips[0]
 - const lastStop = timetable.stops[timetable.stops.length - 1]
 - const lastTripEndTime = lastStop.trips[lastStop.trips.length - 1]
-.table-hourly-notes!= `Service begins at ${firstStop.stop_name} at ${firstTripStartTime.formatted_time} and ends at ${lastStop.stop_name} at ${lastTripEndTime.formatted_time}.`
+//- Only the trusted timeFormat may supply HTML. Escape both feed-provided names.
+.table-hourly-notes Service begins at #{firstStop.stop_name} at !{firstTripStartTime.formatted_time} and ends at #{lastStop.stop_name} at !{lastTripEndTime.formatted_time}.

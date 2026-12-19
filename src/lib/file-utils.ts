@@ -217,6 +217,13 @@ export async function copyStaticAssets(config: Config, outputPath: string) {
     }
   }
 
+  if (config.showMap || config.hasGtfsRealtimeAlerts) {
+    await copyFile(
+      join(thisModuleFolderPath, 'dist/browser/is-valid-http-url.js'),
+      join(outputPath, 'js/is-valid-http-url.js'),
+    );
+  }
+
   // Copy js libraries from node_modules if needed for GTFS-Realtime
   if (
     config.hasGtfsRealtimeVehiclePositions ||
@@ -231,13 +238,6 @@ export async function copyStaticAssets(config: Config, outputPath: string) {
     await copyFile(
       join(thisModuleFolderPath, 'dist/browser/gtfs-realtime.browser.proto.js'),
       join(outputPath, 'js/gtfs-realtime.browser.proto.js'),
-    );
-  }
-
-  if (config.hasGtfsRealtimeAlerts) {
-    await copyFile(
-      join(thisModuleFolderPath, 'dist/browser/anchorme.min.js'),
-      join(outputPath, 'js/anchorme.min.js'),
     );
   }
 

@@ -57,6 +57,7 @@ test('full HTML exports copy and refresh the packaged MapLibre assets', async (t
     logFunction: () => {},
   };
   const assets = [
+    'js/is-valid-http-url.js',
     'js/maplibre-gl.js',
     'js/maplibre-gl.js.map',
     'css/maplibre-gl.css',

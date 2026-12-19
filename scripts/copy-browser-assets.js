@@ -21,11 +21,6 @@ const filesToCopy = [
     target: 'gtfs-realtime.browser.proto.js',
   },
   {
-    package: 'anchorme',
-    source: 'dist/browser/anchorme.min.js',
-    target: 'anchorme.min.js',
-  },
-  {
     package: 'maplibre-gl',
     source: 'dist/maplibre-gl.css',
     target: 'maplibre-gl.css',
@@ -131,6 +126,23 @@ async function copyBrowserAssets() {
       copyFile(join(packageRoots.get(pkg), source), join(targetDir, target)),
     ),
   );
+
+  await build({
+    config: false,
+    entry: [
+      fileURLToPath(
+        new URL('../src/lib/is-valid-http-url.ts', import.meta.url),
+      ),
+    ],
+    outDir: targetDir,
+    format: 'iife',
+    globalName: 'isValidHttpUrl',
+    platform: 'browser',
+    target: 'es2022',
+    clean: false,
+    dts: false,
+    outputOptions: { entryFileNames: '[name].js', exports: 'default' },
+  });
 
   // Keep classic script loading (including file:// PDF rendering) while using
   // MapLibre's ESM distribution. Embed its self-contained module worker so the

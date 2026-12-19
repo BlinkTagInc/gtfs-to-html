@@ -86,7 +86,6 @@
     "@types/pug": "^2.0.10",
     "@types/toposort": "^2.0.7",
     "@types/yargs": "^17.0.35",
-    "anchorme": "^3.0.8",
     "gtfs-realtime-pbf-js-module": "^1.0.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",

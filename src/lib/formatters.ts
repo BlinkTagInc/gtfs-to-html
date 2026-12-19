@@ -532,7 +532,9 @@ export function updateStoptimesByOffset(
  */
 export function formatRouteColor(route: Row<Gtfs.Routes>) {
   // Defaults to #000000 (black) if no color is provided.
-  return route.route_color ? `#${route.route_color}` : '#000000';
+  return /^[a-f0-9]{6}$/i.test(route.route_color ?? '')
+    ? `#${route.route_color}`
+    : '#000000';
 }
 
 /*
@@ -540,7 +542,9 @@ export function formatRouteColor(route: Row<Gtfs.Routes>) {
  */
 export function formatRouteTextColor(route: Row<Gtfs.Routes>) {
   // Defaults to #FFFFFF (white) if no color is provided.
-  return route.route_text_color ? `#${route.route_text_color}` : '#FFFFFF';
+  return /^[a-f0-9]{6}$/i.test(route.route_text_color ?? '')
+    ? `#${route.route_text_color}`
+    : '#FFFFFF';
 }
 
 /*

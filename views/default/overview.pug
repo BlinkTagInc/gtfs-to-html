@@ -19,8 +19,7 @@ include formatting_functions.pug
     if config.showMap
       #system_map.overview-map
 
-      //- Use !{variable} format to inject values from pug to client side js
       script.
-        const geojson = !{JSON.stringify(optimizeGeojsonProperties(geojson)) || '\'\''};
-        const mapStyleUrl = '#{config.mapStyleUrl}';
+        const geojson = !{serializeForScript(optimizeGeojsonProperties(geojson))};
+        const mapStyleUrl = !{serializeForScript(config.mapStyleUrl)};
         createSystemMap();

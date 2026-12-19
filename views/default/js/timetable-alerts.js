@@ -1,4 +1,4 @@
-/* global anchorme, Pbf, FeedMessage, EntitySelector, TripDescriptor, TimeRange, alertPatterns, stopData, routeData, routeIds, stopIds, gtfsRealtimeUrls */
+/* global isValidHttpUrl, Pbf, FeedMessage, EntitySelector, TripDescriptor, TimeRange, alertPatterns, stopData, routeData, routeIds, stopIds, gtfsRealtimeUrls */
 
 let gtfsRealtimeAlertsInterval;
 let alertWindowTimer;
@@ -91,19 +91,33 @@ function formatAlertAsHtml(
   alertTitle.textContent = alert.alert.header_text.translation[0].text;
   alertHeader.appendChild(alertTitle);
 
-  // Use anchorme to convert URLs to clickable links while using textContent to prevent XSS
   const alertBody = document.createElement('div');
   alertBody.classList.add('alert-body');
 
-  const tempDiv = document.createElement('div');
-  tempDiv.textContent = alert.alert.description_text.translation[0].text;
+  const description = alert.alert.description_text.translation[0].text;
   const alertBodyDiv = document.createElement('div');
-  alertBodyDiv.innerHTML = anchorme(tempDiv.innerHTML);
+  // Leave surrounding punctuation and all non-link text in the description.
+  const webUrl = /\bhttps?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]}]/gi;
+  let offset = 0;
+  for (const match of description.matchAll(webUrl)) {
+    const url = match[0];
+    if (!isValidHttpUrl(url)) {
+      continue;
+    }
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.textContent = url;
+    alertBodyDiv.append(description.slice(offset, match.index), link);
+    offset = match.index + url.length;
+  }
+  alertBodyDiv.append(description.slice(offset));
   alertBody.appendChild(alertBodyDiv);
 
-  if (alert.alert.url?.translation?.[0].text) {
+  const moreInfoUrl = alert.alert.url?.translation?.[0]?.text;
+  if (isValidHttpUrl(moreInfoUrl)) {
     const moreInfoLink = document.createElement('a');
-    moreInfoLink.href = alert.alert.url.translation[0].text;
+    moreInfoLink.href = moreInfoUrl;
     moreInfoLink.classList.add('btn-active', 'btn-sm', 'alert-more-info');
     moreInfoLink.textContent = 'More Info';
     alertBody.appendChild(moreInfoLink);

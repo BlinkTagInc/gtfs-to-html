@@ -1161,3 +1161,41 @@ test('borrowed db remains usable across multiple isolated sources', async (t) =>
   await gtfsToHtml({ ...shared, skipImport: true });
   assert.equal(pages(config.outputPath).length, 2);
 });
+
+test('hourly notes escape stop names and both maps preserve them as JSON', async (t) => {
+  const name = 'Central </script> & <em>West</em>';
+  const { config } = setup(t, {
+    'stops.txt': `stop_id,stop_name,stop_lat,stop_lon,stop_url
+A,${name},37,-122,urn:stop:A
+B,Beta,37.01,-122.01,https://example.org/B
+`,
+  });
+  delete config.templatePath;
+  await gtfsToHtml({
+    ...config,
+    defaultOrientation: 'hourly',
+    linkStopUrls: true,
+    mapStyleUrl: 'https://example.org/style?a=1&b=2',
+  });
+  const read = (file) => readFileSync(join(config.outputPath, file), 'utf8');
+  const overview = read('index.html');
+  const page = read(
+    readdirSync(config.outputPath, { recursive: true }).find((file) =>
+      file.endsWith('page.html'),
+    ),
+  );
+  const notes = [...page.matchAll(/class="table-hourly-notes">([^<]*)</g)];
+  assert.equal(notes.length, 2);
+  const escaped = 'Central &lt;/script&gt; &amp; &lt;em&gt;West&lt;/em&gt;';
+  assert.ok(notes.some(([, text]) => text.includes(`begins at ${escaped}`)));
+  assert.ok(notes.some(([, text]) => text.includes(`ends at ${escaped}`)));
+  assert.ok(!page.includes('href="urn:stop:A"'));
+  assert.ok(page.includes('href="https://example.org/B"'));
+  for (const html of [overview, page]) {
+    assert.ok(!html.includes(name));
+    const json = html.match(/const (?:geojson|\{[^;]+\}) = (\{[^\n]+\});/)[1];
+    assert.ok(!json.includes('<'));
+    assert.ok(JSON.stringify(JSON.parse(json)).includes(name));
+    assert.ok(html.includes('https://example.org/style?a=1&b=2'));
+  }
+});

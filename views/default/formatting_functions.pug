@@ -74,6 +74,14 @@
     }), timetableGroup => timetableGroup.agency.agency_name.toLowerCase());
   }
 
+  // Keep inline JSON inside its script element, even when strings contain HTML.
+  function serializeForScript(value) {
+    return JSON.stringify(value ?? null)
+      .replace(/</g, '\\u003c')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+  }
+
   function optimizeGeojsonProperties(geojson) {
     const propertiesToRemove = ['location_type', 'tts_stop_name', 'wheelchair_boarding', 'zone_id', 'stop_timezone', 'level_id', 'route_sort_order', 'continuous_pickup', 'continuous_drop_off', 'network_id']
     return {
@@ -165,8 +173,8 @@
   }
 
   function getRouteColorsAsCss(route) {
-    if (route && route.route_color) {
-      return `background: #${route.route_color}; color: #${route.route_text_color ?? 'ffffff'};`
+    if (route && /^[a-f0-9]{6}$/i.test(route.route_color)) {
+      return `background: #${route.route_color}; color: #${/^[a-f0-9]{6}$/i.test(route.route_text_color) ? route.route_text_color : 'ffffff'};`
     }
 
     return ''

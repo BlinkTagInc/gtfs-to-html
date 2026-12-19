@@ -1,4 +1,4 @@
-/* global maplibregl, Pbf, FeedMessage, mapStyleUrl, stopData, routeData, routeIds, tripIds, geojsons, gtfsRealtimeUrls */
+/* global isValidHttpUrl, maplibregl, Pbf, FeedMessage, mapStyleUrl, stopData, routeData, routeIds, tripIds, geojsons, gtfsRealtimeUrls */
 
 const maps = {};
 const vehicleMarkers = {};
@@ -54,11 +54,12 @@ function formatSeconds(seconds) {
 }
 
 function formatRoute(route) {
-  const html = route.route_url
+  const hasLink = isValidHttpUrl(route.route_url);
+  const html = hasLink
     ? document.createElement('a')
     : document.createElement('div');
 
-  if (route.route_url) {
+  if (hasLink) {
     html.href = route.route_url;
   }
 
@@ -80,10 +81,10 @@ function formatRoute(route) {
     route.route_long_name ?? `Route ${route.route_short_name}`;
   html.appendChild(textDiv);
 
-  return html.outerHTML;
+  return html;
 }
 
-function getStopPopupHtml(feature, stop) {
+function getStopPopupElement(feature, stop) {
   const routeIds = feature.properties.route_ids;
   const html = document.createElement('div');
 
@@ -170,10 +171,22 @@ function getStopPopupHtml(feature, stop) {
           const formattedDepartures = new Intl.ListFormat('en', {
             style: 'long',
             type: 'conjunction',
-          }).format(departureTimes.slice(0, 4).map((time) => `<b>${time}</b>`));
+          }).formatToParts(departureTimes.slice(0, 4).map(String));
 
           const departureDiv = document.createElement('div');
-          departureDiv.innerHTML = `<b>${directionName}</b> in ${formattedDepartures} min`;
+          const label = document.createElement('b');
+          label.textContent = directionName;
+          departureDiv.append(label, ' in ');
+          for (const part of formattedDepartures) {
+            if (part.type === 'element') {
+              const time = document.createElement('b');
+              time.textContent = part.value;
+              departureDiv.appendChild(time);
+            } else {
+              departureDiv.append(part.value);
+            }
+          }
+          departureDiv.append(' min');
           html.appendChild(departureDiv);
         }
       }
@@ -187,9 +200,9 @@ function getStopPopupHtml(feature, stop) {
 
   const routeList = document.createElement('div');
   routeList.className = 'route-list';
-  routeList.innerHTML = routeIds
-    .map((routeId) => formatRoute(routeData[routeId]))
-    .join('');
+  for (const routeId of routeIds) {
+    routeList.appendChild(formatRoute(routeData[routeId]));
+  }
   html.appendChild(routeList);
 
   const streetviewLink = document.createElement('a');
@@ -200,7 +213,7 @@ function getStopPopupHtml(feature, stop) {
   streetviewLink.textContent = 'View on Streetview';
   html.appendChild(streetviewLink);
 
-  return html.outerHTML;
+  return html;
 }
 
 function getBounds(geojson) {
@@ -268,7 +281,7 @@ function formatMovingText(vehiclePosition) {
   return movingText;
 }
 
-function getVehiclePopupHtml(vehiclePosition, vehicleTripUpdate) {
+function getVehiclePopupElement(vehiclePosition, vehicleTripUpdate) {
   const html = document.createElement('div');
   html.dataset.vehicleId = vehiclePosition.vehicle.vehicle.id;
 
@@ -362,7 +375,7 @@ function getVehiclePopupHtml(vehiclePosition, vehicleTripUpdate) {
   updatedDiv.textContent = `Updated: ${lastUpdated.toLocaleTimeString()}`;
   html.appendChild(updatedDiv);
 
-  return html.outerHTML;
+  return html;
 }
 
 function getVehicleBearing(vehiclePosition, vehicleTripUpdate) {
@@ -404,11 +417,15 @@ function getVehicleBearing(vehiclePosition, vehicleTripUpdate) {
 function getVehicleDirectionArrow(vehiclePosition, vehicleTripUpdate) {
   const bearing = getVehicleBearing(vehiclePosition, vehicleTripUpdate);
 
-  if (bearing !== null) {
-    return `<div class="vehicle-marker-arrow" aria-hidden="true" style="transform:rotate(${bearing}deg)"></div>`;
+  const arrow = document.createElement('div');
+  arrow.className = 'vehicle-marker-arrow';
+  arrow.setAttribute('aria-hidden', 'true');
+  if (Number.isFinite(bearing)) {
+    arrow.style.transform = `rotate(${bearing}deg)`;
   } else {
-    return `<div class="vehicle-marker-arrow no-bearing" aria-hidden="true"></div>`;
+    arrow.classList.add('no-bearing');
   }
+  return arrow;
 }
 
 function attachVehicleMarkerClickHandler(
@@ -440,7 +457,7 @@ function attachVehicleMarkerClickHandler(
 
     vehiclePopup
       .setLngLat(coordinates)
-      .setHTML(getVehiclePopupHtml(vehiclePosition, vehicleTripUpdate))
+      .setDOMContent(getVehiclePopupElement(vehiclePosition, vehicleTripUpdate))
       .addTo(map);
   };
 
@@ -479,9 +496,7 @@ function addVehicleMarker(vehiclePosition, vehicleTripUpdate) {
   el.style.width = '20px';
   el.style.height = '20px';
 
-  if (vehicleDirectionArrow) {
-    el.innerHTML = vehicleDirectionArrow;
-  }
+  el.appendChild(vehicleDirectionArrow);
 
   const coordinates = [
     vehiclePosition.vehicle.position.longitude,
@@ -555,11 +570,7 @@ function updateVehicleMarkerLocation(
     vehicleTripUpdate,
   );
 
-  if (vehicleDirectionArrow) {
-    vehicleMarker.getElement().innerHTML = vehicleDirectionArrow;
-  } else {
-    vehicleMarker.getElement().innerHTML = '';
-  }
+  vehicleMarker.getElement().replaceChildren(vehicleDirectionArrow);
 
   animateVehicleMarker(vehicleMarker, vehiclePosition);
 }
@@ -981,7 +992,9 @@ function handleClick(event, map) {
 function showStopPopup(map, feature) {
   new maplibregl.Popup()
     .setLngLat(feature.geometry.coordinates)
-    .setHTML(getStopPopupHtml(feature, stopData[feature.properties.stop_id]))
+    .setDOMContent(
+      getStopPopupElement(feature, stopData[feature.properties.stop_id]),
+    )
     .addTo(map);
 }
 

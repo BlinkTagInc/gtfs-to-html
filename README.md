@@ -31,6 +31,8 @@ Most transit agencies have schedule data in [GTFS ](https://developers.google.co
 
 `gtfs-to-html` has many options that configure how timetables are presented. It also allows using a completely custom template which makes it easy to build chunks of HTML that will fit perfectly into any website using any HTML structure and classes that you'd like. Or, create printable PDF versions or CSV exports of timetables using the `outputFormat` config option.
 
+If you use a custom layout or `noHead` and load the default map or alert scripts yourself, load `js/is-valid-http-url.js` before `js/system-map.js`, `js/timetable-map.js`, or `js/timetable-alerts.js`. The default layout handles this automatically. Pug templates can call `isValidHttpUrl(value)` to check for an absolute HTTP or HTTPS URL without embedded credentials.
+
 To translate generated timetable labels, edit `formatTimetableLabel(timetable)` in your custom `formatting_functions.pug`. This helper controls words such as `Route`, `to`, and `Loop` in menus, headings, captions, and table summaries. Explicit `timetable_label` values from `timetables.txt` are used unchanged. Existing custom templates can continue displaying `timetable.timetable_label`. To adopt template-based label formatting, copy the `formatTimetableLabel` and `timetablePageHasDifferentLabels` helpers from the default template and replace direct display of `timetable.timetable_label` with `formatTimetableLabel(timetable)`.
 
 ### Accessibility for all
@@ -119,4 +121,4 @@ Pull requests are welcome, as well as [feedback and reporting issues](https://gi
     pnpm install
     pnpm run build
 
-`pnpm install` installs dependencies. `pnpm run build` compiles TypeScript and vendors browser-compatible libraries (maplibre-gl, pbf, anchorme, etc.) from devDependencies into `dist/browser` via `scripts/copy-browser-assets.js`. MapLibre GL JS v6 is bundled as a classic browser script with an embedded module worker to support both hosted pages and local HTML/PDF rendering. Maps require WebGL2. These vendored files are included in the published npm package so consumers don't need to run any postinstall steps.
+`pnpm install` installs dependencies. `pnpm run build` compiles TypeScript and vendors browser-compatible libraries (maplibre-gl, pbf, etc.) from devDependencies into `dist/browser` via `scripts/copy-browser-assets.js`. MapLibre GL JS v6 is bundled as a classic browser script with an embedded module worker to support both hosted pages and local HTML/PDF rendering. Maps require WebGL2. These vendored files are included in the published npm package so consumers don't need to run any postinstall steps.

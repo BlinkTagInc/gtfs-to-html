@@ -281,9 +281,6 @@ importers:
       '@types/yargs':
         specifier: ^17.0.35
         version: 17.0.35
-      anchorme:
-        specifier: ^3.0.8
-        version: 3.0.8
       gtfs-realtime-pbf-js-module:
         specifier: ^1.0.0
         version: 1.0.0
@@ -870,9 +867,6 @@ packages:
     resolution: {integrity: sha512-nQyp0o1/mNdbTO1PO6kHkwSrmgZ0MT/jCCpNiwbUjGoRN4dlBhqJtoQuCnEOKzgTVwg0ZWiCoQy6SxMebQVh8A==}
     engines: {node: '>=0.4.0'}
     hasBin: true
-
-  anchorme@3.0.8:
-    resolution: {integrity: sha512-K61vxP907NA0Pv4z5v7xbiwosAjhdjCVUFGOFm1TEDFbKmK9/dRLT1jirFIQUuE5ni78Mv4D3Yr4rnQT1PJl9w==}
 
   ansi-regex@6.6.0:
     resolution: {integrity: sha512-XZ5apbzreCbXSKwPjJstu8R0zOi247w3XYwWxtwBXgpZrCyc1Ka7p9/xY0A9/diMewmHbEKz+FIraWaEWjlN5g==}
@@ -2317,8 +2311,6 @@ snapshots:
       negotiator: 1.1.0
 
   acorn@7.4.1: {}
-
-  anchorme@3.0.8: {}
 
   ansi-regex@6.6.0: {}
 

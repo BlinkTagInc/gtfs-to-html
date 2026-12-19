@@ -75,6 +75,48 @@ function pages(output) {
     .map((name) => JSON.parse(readFileSync(join(output, name), 'utf8')));
 }
 
+test('trusted timeFormat markup renders in every layout while stop names stay escaped', async (t) => {
+  for (const orientation of ['horizontal', 'vertical', 'hourly']) {
+    const { config } = setup(t, {
+      'frequencies.txt':
+        'trip_id,start_time,end_time,headway_secs,exact_times\nout,09:00:00,10:00:00,1800,0\n',
+      'stops.txt': fixtureFiles['stops.txt'].replace('Alpha', '<em>Alpha</em>'),
+    });
+    delete config.templatePath;
+    await gtfsToHtml({
+      ...config,
+      defaultOrientation: orientation,
+      timeFormat: 'h:mm[<sup>]a[</sup>]',
+    });
+    const file = readdirSync(config.outputPath, { recursive: true }).find(
+      (name) => name.endsWith('page.html'),
+    );
+    const html = readFileSync(join(config.outputPath, file), 'utf8');
+    assert.ok(
+      html.includes('between 9:00<sup>am</sup> and 10:00<sup>am</sup>'),
+      orientation,
+    );
+    assert.ok(!html.includes('<em>Alpha</em>'));
+    if (orientation === 'hourly') {
+      assert.ok(
+        html.includes(
+          'Service begins at &lt;em&gt;Alpha&lt;/em&gt; at 9:00<sup>am</sup>',
+        ),
+      );
+      assert.ok(
+        html.includes(
+          'ends at &lt;em&gt;Alpha&lt;/em&gt; at 10:10<sup>am</sup>',
+        ),
+      );
+    } else {
+      assert.ok(
+        html.includes('class="stop-time-text">9:00<sup>am</sup>'),
+        orientation,
+      );
+    }
+  }
+});
+
 test('frequency trips retain extended hours and matching time values', async (t) => {
   const { config } = setup(t, {
     'frequencies.txt':

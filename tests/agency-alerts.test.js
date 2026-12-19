@@ -121,6 +121,58 @@ test('alerts match all selector fields on the same timetable service', async (t)
     await page.goto(pathToFileURL(join(outputPath, name)).href, {
       waitUntil: 'domcontentloaded',
     });
+    const description =
+      '<em>Central</em> https://example.org/info?a=1&b=2, (http://example.org/bus). ' +
+      'www.example.org info@example.org ftp://example.org https://invalid:port https://user@example.org';
+    const rendered = await page.evaluate((text) => {
+      const label = '<em>Central</em>';
+      const alert = formatAlertAsHtml(
+        {
+          alert: {
+            header_text: { translation: [{ text: label }] },
+            description_text: {
+              translation: [{ text }],
+            },
+            url: { translation: [{ text: 'https://user@example.org/info' }] },
+          },
+        },
+        [],
+        [],
+      );
+      const timetable = document.querySelector('.timetable');
+      const direction = timetable.dataset.directionId;
+      const previous = timetable.dataset.directionName;
+      timetable.dataset.directionName = label;
+      const previousUpdates = tripUpdates;
+      tripUpdates = [
+        {
+          trip_update: {
+            trip: { direction_id: direction },
+            stop_time_update: [
+              { stop_id: 'A', departure: { time: Date.now() / 1000 + 300 } },
+            ],
+          },
+        },
+      ];
+      const popup = getStopPopupElement(
+        { properties: { route_ids: [] }, geometry: { coordinates: [0, 0] } },
+        { stop_id: 'A', stop_name: 'Alpha' },
+      );
+      tripUpdates = previousUpdates;
+      timetable.dataset.directionName = previous;
+      return {
+        description: alert.querySelector('.alert-body').textContent,
+        links: [...alert.querySelectorAll('a')].map((link) => link.href),
+        direction: popup.querySelector('b').textContent,
+        route: formatRoute({ route_url: 'urn:route:4' }).tagName,
+      };
+    }, description);
+    assert.deepEqual(rendered, {
+      description,
+      links: ['https://example.org/info?a=1&b=2', 'http://example.org/bus'],
+      direction: '<em>Central</em>',
+      route: 'DIV',
+    });
     const status = () =>
       document.querySelector('.timetable-alert-empty').textContent;
     await page.waitForFunction(

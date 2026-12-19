@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Updated
+
+- Removed anchorme dependency - support only http:// and https:// urls in service alerts
+
+### Security
+
+- Fixed a stored XSS vulnerability in the default templates by escaping GTFS stop names in hourly timetables and safely serializing inline map data. Thanks to Nuryudi BREAKDOWN (bakayaroww) for reporting this issue.
+- Hardened map popups and realtime service alerts against HTML injection.
+
 ## [2.15.3] - 2026-12-14
 
 ### Fixed
