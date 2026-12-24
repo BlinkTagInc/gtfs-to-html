@@ -22,6 +22,7 @@ All files starting with `config*.json` are .gitignored - so you can create multi
 | [`dateFormat`](#dateformat)                                     | String        | A string defining date format in moment.js style.                                             |
 | [`daysShortStrings`](#daysshortstrings)                         | Array[String] | An array defining contractions of weekday names from Monday to Sunday.                        |
 | [`daysStrings`](#daysstrings)                                   | Array[String] | An array defining weekday names from Monday to Sunday.                                        |
+| [`db`](#db)                                                     | DatabaseSync  | An open SQLite connection supplied by your Node.js application. JavaScript only.               |
 | [`defaultOrientation`](#defaultorientation)                     | String        | Specify timetable orientation when not specified in `timetables.txt`.                         |
 | [`deleteDbAfter`](#deletedbafter)                               | Boolean       | Whether to delete the SQLite database after timetables are generated.                         |
 | [`effectiveDate`](#effectivedate)                               | String        | A date to print at the top of the timetable.                                                  |
@@ -246,6 +247,33 @@ Specify multiple agencies to be imported. Note that it is often better to have o
 "daysStrings": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 ```
 
+## db
+
+**Optional, JavaScript only.** Pass an open `DatabaseSync` from the built-in `node:sqlite` module to share a connection with GTFS-to-HTML. This option takes precedence over [`sqlitePath`](#sqlitepath). Your application closes the connection when it finishes using it. GTFS-to-HTML leaves the connection open and ignores [`deleteDbAfter`](#deletedbafter) when you supply `db`.
+
+This example imports a local feed once and reuses the same in-memory database to generate CSV timetables.
+
+```javascript
+import { DatabaseSync } from 'node:sqlite';
+import gtfsToHtml from 'gtfs-to-html';
+
+const db = new DatabaseSync(':memory:');
+const agencies = [{ agencyKey: 'myAgency', path: './gtfs.zip' }];
+
+try {
+  await gtfsToHtml({ agencies, db, outputPath: './html' });
+  await gtfsToHtml({
+    agencies,
+    db,
+    skipImport: true,
+    outputFormat: 'csv',
+    outputPath: './csv',
+  });
+} finally {
+  db.close();
+}
+```
+
 ## defaultOrientation
 
 {String} Specifies timetable orientation when not mentioned in `timetables.txt`. Valid options are `vertical`, `horizontal` or `hourly`. **Optional.** Defaults to `vertical`. For details, see [`timetables.txt` `orientation` specification](https://gtfstohtml.com/docs/timetables).
@@ -256,7 +284,7 @@ Specify multiple agencies to be imported. Note that it is often better to have o
 
 ## deleteDbAfter
 
-{Boolean} Whether to delete the SQLite database after timetables are generated. Useful when using a file-backed database via [`sqlitePath`](#sqlitepath) that you don't need to persist between runs. **Optional.** Defaults to `false`.
+{Boolean} Delete the database file at [`sqlitePath`](#sqlitepath) when the run ends, even if generation fails. Leave this disabled to reuse the database with [`skipImport`](#skipimport) or the [preview server](previewing-html-output.md). **Optional.** Defaults to `false`.
 
 ```json
 "deleteDbAfter": false
@@ -562,7 +590,7 @@ If you'd rather just get all stops and route info as GeoJSON, see [gtfs-to-geojs
 
 ## skipImport
 
-{Boolean} Whether to skip importing from GTFS into SQLite. Useful for re-running the script if the GTFS data has not changed. If you use this option and the GTFS file hasn't been imported or you don't have an `sqlitePath` to a non-in-memory database specified, you'll get an error. **Optional.** Defaults to `false`.
+{Boolean} Reuse previously imported GTFS data. Run the initial import with `skipImport` set to `false`, then use the same [`sqlitePath`](#sqlitepath) and agency keys on subsequent runs. In JavaScript, you can also reuse an open [`db`](#db) connection. Repeat the import when the feed changes. **Optional.** Defaults to `false`.
 
 ```json
 "skipImport": false
@@ -584,7 +612,7 @@ If you'd rather just get all stops and route info as GeoJSON, see [gtfs-to-geojs
 
 ## sqlitePath
 
-{String} A path to a SQLite database. **Optional.** Defaults to using an in-memory database with a value of `:memory:`. If you want the data imported to persist, you need to specify a value for `sqlitePath`. Supports tilde as part of the path, like `~/Documents/gtfs.sqlite`.
+{String} Path to a SQLite database file. **Optional.** The default, `:memory:`, keeps data only for the current run. To keep data between runs, specify a file path such as `~/Documents/gtfs.sqlite` and leave [`deleteDbAfter`](#deletedbafter) set to `false`. GTFS-to-HTML uses the built-in `node:sqlite` module and opens and closes the file for you.
 
 ```json
 "sqlitePath": "/tmp/gtfs.sqlite"

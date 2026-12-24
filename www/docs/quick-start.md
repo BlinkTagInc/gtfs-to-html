@@ -70,6 +70,8 @@ try {
 }
 ```
 
+To share an open SQLite connection, pass a `DatabaseSync` from `node:sqlite` as [`db`](configuration.md#db). Close it when your application finishes using it.
+
 ### 4. Docker Installation
 
 We provide Docker support for containerized environments in the `docker` directory.
@@ -109,7 +111,7 @@ Generated files will appear in the folder `html` next to docker files.
 
 ### Development Server
 
-For local development and testing, we provide an Express.js application:
+The [preview server](previewing-html-output.md) reads an existing SQLite file. First import the feed with [`sqlitePath`](configuration.md#sqlitepath) set to a file and `deleteDbAfter` set to `false`. Start the server with the same configuration.
 
 ```bash
 # Start the development server

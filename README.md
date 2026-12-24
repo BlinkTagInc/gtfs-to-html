@@ -106,6 +106,8 @@ Are you using `gtfs-to-html`? Let us know via email [gtfs@blinktag.com](mailto:g
 
 ## Installation, Configuration and Usage documentation
 
+Running GTFS-to-HTML locally requires Node.js 24.22.3 or newer. It uses the built-in `node:sqlite` module, so you don't need to install a separate SQLite package.
+
 [See GTFS-to-HTML Documentation](https://gtfstohtml.com)
 
 ## Changelog

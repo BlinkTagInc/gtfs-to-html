@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Updated
 
+- Use the built-in `node:sqlite` module via `gtfs@5.0.0-beta.5`. JavaScript callers that supply `db` must pass an open `DatabaseSync`. The `sqlitePath` option is unchanged.
 - Dependency updates
 - Make timetables fluid width at all sizes
 
