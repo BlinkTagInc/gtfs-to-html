@@ -305,7 +305,7 @@ a:hover {
 }
 
 .timetable-page .timetable .table-container {
-  overflow-x: scroll;
+  overflow-x: auto;
   margin: 20px 0;
   --scroll-fade: 1;
   mask-image: linear-gradient(to right, rgb(0, 0, 0) calc(100% - 3rem), rgba(0, 0, 0, calc(1 - var(--scroll-fade))) 100%);
@@ -399,6 +399,90 @@ a:hover {
 
 .timetable-page .table-horizontal tbody tr th.stop-name-container {
   min-width: 175px;
+}
+
+@media screen {
+  /* Keep each grid line attached to the cell that moves with it. */
+  .timetable-page .timetable .table-container table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .timetable-page .timetable .table-container tr > :is(th, td) {
+    border-top-width: 0;
+  }
+
+  .timetable-page .timetable table tr > :is(th, td):not(:first-child) {
+    border-left-width: 0;
+  }
+
+  .timetable-page .timetable .table-container[data-sticky='page'] {
+    overflow: visible;
+  }
+
+  .timetable-page .timetable .table-container[data-sticky='single-axis'] {
+    overflow: auto clip;
+  }
+
+  /* Older browsers need both scroll directions on the same container. */
+  .timetable-page .timetable .table-container[data-sticky='table'] {
+    overflow: auto;
+    max-height: 80vh;
+    max-height: 80svh;
+  }
+
+  .timetable-page [data-sticky]:not([data-sticky='timeline']) thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  /* Track the wrapper crossing the viewport's top edge. Move the original
+     cells one-for-one with the scroll until the last row reaches the header. */
+  .timetable-page [data-sticky='timeline'] {
+    view-timeline: --timetable block;
+    view-timeline-inset: 0 100%;
+  }
+
+  .timetable-page [data-sticky='timeline'] thead tr > :is(th, td) {
+    position: relative;
+    background-color: inherit;
+    z-index: 1;
+    animation: pin-timetable-header linear both;
+    animation-timeline: --timetable;
+    animation-range: 0% var(--header-travel);
+  }
+
+  @keyframes pin-timetable-header {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(var(--header-travel));
+    }
+  }
+
+  .timetable-page .table-horizontal tbody tr {
+    background-color: white;
+  }
+
+  .timetable-page .table-horizontal th:first-child:not([colspan]) {
+    position: sticky;
+    left: 0;
+    background-color: inherit;
+    overflow-wrap: anywhere;
+  }
+
+  .timetable-page .table-horizontal thead th:first-child {
+    z-index: 2;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .timetable-page .table-horizontal tbody tr th.stop-name-container {
+    min-width: min(38vw, 175px);
+    max-width: 38vw;
+  }
 }
 
 @media screen and (min-width: 768px) {
