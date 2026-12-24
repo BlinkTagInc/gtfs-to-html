@@ -32,7 +32,7 @@ export interface Config {
   logLevel?: 'silent' | 'error' | 'warning' | 'info';
   assetPath?: string;
   sqlitePath?: string;
-  /** Caller-owned better-sqlite3 connection; takes precedence over sqlitePath. */
+  /** Caller-owned DatabaseSync from node:sqlite. Takes precedence over sqlitePath. */
   db?: GtfsBorrowedNativeSqliteDatabaseConfig['client'];
   allowEmptyTimetables?: boolean;
   beautify?: boolean;

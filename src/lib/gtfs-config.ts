@@ -104,13 +104,13 @@ export function assertCompatibleDatabase(path: string | undefined) {
 export function openGtfs(config: Config, agency: ConfigAgency): Gtfs {
   const path = config.sqlitePath ? untildify(config.sqlitePath) : ':memory:';
   if (config.db !== undefined) {
-    if (!config.db || typeof config.db.prepare !== 'function') {
-      throw new Error('db must be an open better-sqlite3 connection');
+    if (!(config.db instanceof DatabaseSync) || !config.db.isOpen) {
+      throw new Error(
+        'db must be an open DatabaseSync connection from node:sqlite',
+      );
     }
     // Inspect the borrowed connection without opening or modifying another file.
-    const columns = config.db.prepare('PRAGMA table_info(agency)').all() as {
-      name: string;
-    }[];
+    const columns = config.db.prepare('PRAGMA table_info(agency)').all();
     if (
       columns.length > 0 &&
       !columns.some((column) => column.name === 'source_id')

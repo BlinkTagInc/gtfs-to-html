@@ -13,14 +13,9 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
-import { createRequire } from 'node:module';
 import { Gtfs } from 'gtfs';
 import gtfsToHtml from '../dist/index.js';
 import { fixtureFiles } from './fixtures/feed.js';
-
-const SqliteDatabase = createRequire(import.meta.resolve('gtfs'))(
-  'better-sqlite3',
-);
 
 function setup(t, overrides = {}) {
   const root = mkdtempSync(join(tmpdir(), 'gtfs-html-integration-'));
@@ -1091,20 +1086,20 @@ for (const persistent of [false, true]) {
   test(`borrowed db supports import and reuse without closing or deleting it (persistent=${persistent})`, async (t) => {
     const { root, config } = setup(t);
     const databasePath = join(root, 'borrowed.sqlite');
-    const db = new SqliteDatabase(persistent ? databasePath : ':memory:');
+    const db = new DatabaseSync(persistent ? databasePath : ':memory:');
     t.after(() => db.close());
     const sqlitePath = persistent ? databasePath : join(root, 'unused.sqlite');
     const borrowedConfig = { ...config, db, sqlitePath, deleteDbAfter: true };
     await gtfsToHtml(borrowedConfig);
     const originalPages = pages(config.outputPath);
-    assert.equal(db.open, true);
+    assert.equal(db.isOpen, true);
     assert.equal(
       db.prepare('SELECT COUNT(*) AS count FROM trips').get().count,
       2,
     );
     await gtfsToHtml({ ...borrowedConfig, skipImport: true });
     assert.deepEqual(pages(config.outputPath), originalPages);
-    assert.equal(db.open, true);
+    assert.equal(db.isOpen, true);
     assert.equal(existsSync(sqlitePath), persistent);
 
     await assert.rejects(
@@ -1113,7 +1108,7 @@ for (const persistent of [false, true]) {
         agencies: [{ agencyKey: 'test', path: join(root, 'missing.zip') }],
       }),
     );
-    assert.equal(db.open, true);
+    assert.equal(db.isOpen, true);
     assert.equal(
       db.prepare('SELECT COUNT(*) AS count FROM trips').get().count,
       2,
@@ -1122,9 +1117,24 @@ for (const persistent of [false, true]) {
   });
 }
 
+test('borrowed db must be an open node:sqlite DatabaseSync', async (t) => {
+  const { config } = setup(t);
+  const closed = new DatabaseSync(':memory:');
+  closed.close();
+  for (const db of [
+    closed,
+    { prepare: () => assert.fail('unexpected query') },
+  ]) {
+    await assert.rejects(
+      gtfsToHtml({ ...config, db }),
+      /db must be an open DatabaseSync connection from node:sqlite/,
+    );
+  }
+});
+
 test('borrowed legacy db is rejected without modification or closing', async (t) => {
   const { config } = setup(t);
-  const db = new SqliteDatabase(':memory:');
+  const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec(
     "CREATE TABLE agency (agency_id TEXT); INSERT INTO agency VALUES ('keep')",
@@ -1133,16 +1143,18 @@ test('borrowed legacy db is rejected without modification or closing', async (t)
     gtfsToHtml({ ...config, db, deleteDbAfter: true }),
     /incompatible database schema/,
   );
-  assert.equal(db.open, true);
-  assert.deepEqual(db.prepare('SELECT * FROM agency').all(), [
-    { agency_id: 'keep' },
-  ]);
+  assert.equal(db.isOpen, true);
+  const agencies = db.prepare('SELECT * FROM agency').all();
+  assert.deepEqual(
+    agencies.map((row) => ({ ...row })),
+    [{ agency_id: 'keep' }],
+  );
   assert.equal(existsSync(config.outputPath), false);
 });
 
 test('borrowed db remains usable across multiple isolated sources', async (t) => {
   const { config } = setup(t);
-  const db = new SqliteDatabase(':memory:');
+  const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   const shared = {
     ...config,
@@ -1153,10 +1165,13 @@ test('borrowed db remains usable across multiple isolated sources', async (t) =>
     })),
   };
   await gtfsToHtml(shared);
-  assert.equal(db.open, true);
+  assert.equal(db.isOpen, true);
+  const sources = db
+    .prepare('SELECT DISTINCT source_id FROM trips ORDER BY source_id')
+    .all();
   assert.deepEqual(
-    db.prepare('SELECT DISTINCT source_id FROM trips ORDER BY source_id').all(),
-    [{ source_id: 'first' }, { source_id: 'second' }],
+    sources.map((row) => row.source_id),
+    ['first', 'second'],
   );
   await gtfsToHtml({ ...shared, skipImport: true });
   assert.equal(pages(config.outputPath).length, 2);
