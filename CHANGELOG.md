@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Updated
 
 - Dependency updates
+- Make timetables fluid width at all sizes
 
 ## [2.15.4] - 2026-12-18
 

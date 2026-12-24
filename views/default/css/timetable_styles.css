@@ -45,40 +45,9 @@ a:hover {
 /* Timetable Styles */
 
 .timetable-page {
-  margin-left: 1rem;
-  margin-right: 1rem;
-}
-
-@media (min-width: 640px) {
-  .timetable-page {
-    max-width: 640px;
-  }
-}
-
-@media (min-width: 768px) {
-  .timetable-page {
-    max-width: 768px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-}
-
-@media (min-width: 1024px) {
-  .timetable-page {
-    max-width: 1024px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .timetable-page {
-    max-width: 1280px;
-  }
-}
-
-@media (min-width: 1536px) {
-  .timetable-page {
-    max-width: 1536px;
-  }
+  width: calc(100% - 2rem);
+  max-width: 1600px;
+  margin-inline: auto;
 }
 
 .timetable-page h1 {
