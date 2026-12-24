@@ -1,11 +1,24 @@
 allowBuilds:
   puppeteer: true
-
 minimumReleaseAgeExclude:
-  - maplibre-gl@6.23.0
-  - rolldown-plugin-dts@0.31.3
-  - tsdown@0.23.11
-  - gtfs@5.0.0-beta.4
+  - '@rolldown/binding-android-arm-eabi@1.6.0'
+  - '@rolldown/binding-android-arm64@1.6.0'
+  - '@rolldown/binding-darwin-arm64@1.6.0'
+  - '@rolldown/binding-darwin-x64@1.6.0'
+  - '@rolldown/binding-freebsd-x64@1.6.0'
+  - '@rolldown/binding-linux-arm-gnueabihf@1.6.0'
+  - '@rolldown/binding-linux-arm64-gnu@1.6.0'
+  - '@rolldown/binding-linux-arm64-musl@1.6.0'
+  - '@rolldown/binding-linux-ppc64-gnu@1.6.0'
+  - '@rolldown/binding-linux-s390x-gnu@1.6.0'
+  - '@rolldown/binding-linux-x64-gnu@1.6.0'
+  - '@rolldown/binding-linux-x64-musl@1.6.0'
+  - '@rolldown/binding-openharmony-arm64@1.6.0'
+  - '@rolldown/binding-wasm32-wasi@1.6.0'
+  - '@rolldown/binding-win32-arm64-msvc@1.6.0'
+  - '@rolldown/binding-win32-x64-msvc@1.6.0'
+  - rolldown@1.6.0
+  - tsdown@0.23.12
 overrides:
   'js-beautify@2.0.3>glob@13': 14.0.6
   'minimatch@>=7.0.0 <11.0.10': '~11.0.17'
