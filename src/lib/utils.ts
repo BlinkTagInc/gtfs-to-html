@@ -468,19 +468,23 @@ const getTimetableNotesForTimetable = async (
       continue;
     }
 
-    const stop = timetable.stops.find(
-      (stop) => stop.stop_id === noteReference.stop_id,
-    );
-
-    if (!stop) {
+    // Stops that are not displayed can't have a note.
+    if (
+      !timetable.stops.some((stop) => stop.stop_id === noteReference.stop_id)
+    ) {
       continue;
     }
 
-    const tripWithMatchingStopSequence = stop.trips.find(
-      (trip) => trip.stop_sequence === noteReference.stop_sequence,
+    // `stop.trips` isn't filled in until `formatStops`, so check the trips.
+    const hasMatchingStoptime = timetable.orderedTrips.some((trip) =>
+      trip.stoptimes.some(
+        (stoptime) =>
+          stoptime.stop_id === noteReference.stop_id &&
+          stoptime.stop_sequence === noteReference.stop_sequence,
+      ),
     );
 
-    if (tripWithMatchingStopSequence) {
+    if (hasMatchingStoptime) {
       usedNoteReferences.push(noteReference);
     }
   }
@@ -505,8 +509,10 @@ const getTimetableNotesForTimetable = async (
   }
 
   const formattedNotes = usedNoteReferences.map((noteReference) => ({
-    ...noteReference,
+    // Rows of `timetable_notes` also have empty `trip_id`, `stop_id` and other
+    // reference fields, so the reference has to come last.
     ...notes.find((note) => note.note_id === noteReference.note_id),
+    ...noteReference,
   }));
 
   return sortBy(formattedNotes, 'symbol');
