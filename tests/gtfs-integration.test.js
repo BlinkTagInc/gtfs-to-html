@@ -1177,6 +1177,74 @@ test('borrowed db remains usable across multiple isolated sources', async (t) =>
   assert.equal(pages(config.outputPath).length, 2);
 });
 
+test('notes show next to the stop, trip or stoptime they reference', async (t) => {
+  // A loop that serves A and B twice.
+  const stopTimes = [
+    ['A', 0],
+    ['B', 1],
+    ['C', 2],
+    ['B', 3],
+    ['A', 4],
+  ];
+  const { config } = setup(t, {
+    'stops.txt': `${fixtureFiles['stops.txt']}C,Gamma,37.02,-122.02\n`,
+    'trips.txt':
+      'route_id,service_id,trip_id,direction_id\n4,s,early,0\n4,s,late,0\n',
+    'stop_times.txt': `trip_id,arrival_time,departure_time,stop_id,stop_sequence\n${[
+      ['early', '09'],
+      ['late', '11'],
+    ]
+      .flatMap(([trip, hour]) =>
+        stopTimes.map(
+          ([stop, sequence]) =>
+            `${trip},${hour}:${sequence}0:00,${hour}:${sequence}0:00,${stop},${sequence}\n`,
+        ),
+      )
+      .join('')}`,
+    'timetable_notes.txt':
+      'note_id,symbol,note\n1,h,Timetable\n2,i,Trip\n3,j,Stop\n4,k,First A\n5,l,Second B\n6,m,Stoptimes of second B\n7,n,Late trip at C\n8,o,No such visit\n',
+    'timetable_notes_references.txt':
+      'note_id,timetable_id,trip_id,stop_id,stop_sequence,show_on_stoptime\n1,out,,,,\n2,,late,,,\n3,,,C,,\n4,,,A,0,\n5,,,B,3,\n6,,,B,3,1\n7,,late,C,,\n8,,,B,9,\n',
+  });
+  delete config.templatePath;
+  await gtfsToHtml({
+    ...config,
+    showMap: false,
+    defaultOrientation: 'horizontal',
+  });
+  const page = readFileSync(
+    join(
+      config.outputPath,
+      readdirSync(config.outputPath, { recursive: true }).find((file) =>
+        file.endsWith('page.html'),
+      ),
+    ),
+    'utf8',
+  );
+  const symbols = (html) =>
+    [...html.matchAll(/data-note-id="[^"]*"><sup>([^<]*)</g)]
+      .map(([, symbol]) => symbol)
+      .join('');
+  const cells = (row) =>
+    row
+      .split(/<t[hd][\s>]/)
+      .slice(1)
+      .map(symbols);
+  const [heading, table] = page.split('<table');
+  const [header, ...stops] = table.split('<tr').slice(1);
+
+  assert.equal(symbols(heading), 'h');
+  assert.deepEqual(cells(header), ['', '', 'i']);
+  assert.deepEqual(stops.map(cells), [
+    ['k', '', ''],
+    ['', '', ''],
+    ['j', '', 'n'],
+    ['lm', 'm', 'm'],
+    ['', '', ''],
+  ]);
+  assert.ok(!page.includes('No such visit'));
+});
+
 test('hourly notes escape stop names and both maps preserve them as JSON', async (t) => {
   const name = 'Central </script> & <em>West</em>';
   const { config } = setup(t, {

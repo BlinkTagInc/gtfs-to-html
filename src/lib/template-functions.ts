@@ -1,4 +1,4 @@
-import { every } from 'lodash-es';
+import { every, isNil } from 'lodash-es';
 
 export { default as isValidHttpUrl } from './is-valid-http-url.ts';
 
@@ -55,6 +55,7 @@ interface TripLike {
 interface StoptimeLike {
   stop_id: string;
   trip_id: string;
+  stop_sequence?: number | null;
 }
 
 interface TripNameTrip {
@@ -161,7 +162,7 @@ export function getNotesForStop(
 
     // Don't show if note applies only to a specific stop_sequence that is not found.
     if (
-      note.stop_sequence &&
+      !isNil(note.stop_sequence) &&
       !stop.trips.some((trip) => trip.stop_sequence === note.stop_sequence)
     ) {
       return false;
@@ -193,6 +194,14 @@ export function getNotesForStoptime(
   stoptime: StoptimeLike,
 ) {
   return notes.filter((note) => {
+    // Don't show if note applies only to a different stop_sequence.
+    if (
+      !isNil(note.stop_sequence) &&
+      note.stop_sequence !== stoptime.stop_sequence
+    ) {
+      return false;
+    }
+
     // Show notes that apply to all trips at this stop if `show_on_stoptime` is true.
     if (
       !note.trip_id &&
