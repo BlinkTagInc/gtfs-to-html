@@ -1180,6 +1180,20 @@ test('borrowed db remains usable across multiple isolated sources', async (t) =>
   assert.equal(pages(config.outputPath).length, 2);
 });
 
+async function renderNotesPage(t, files) {
+  const { config } = setup(t, files);
+  delete config.templatePath;
+  await gtfsToHtml({
+    ...config,
+    showMap: false,
+    defaultOrientation: 'horizontal',
+  });
+  const file = readdirSync(config.outputPath, { recursive: true }).find(
+    (name) => name.endsWith('page.html'),
+  );
+  return readFileSync(join(config.outputPath, file), 'utf8');
+}
+
 test('notes show next to the stop, trip or stoptime they reference', async (t) => {
   // A loop that serves A and B twice.
   const stopTimes = [
@@ -1189,7 +1203,7 @@ test('notes show next to the stop, trip or stoptime they reference', async (t) =
     ['B', 3],
     ['A', 4],
   ];
-  const { config } = setup(t, {
+  const page = await renderNotesPage(t, {
     'stops.txt': `${fixtureFiles['stops.txt']}C,Gamma,37.02,-122.02\n`,
     'trips.txt':
       'route_id,service_id,trip_id,direction_id\n4,s,early,0\n4,s,late,0\n',
@@ -1209,21 +1223,6 @@ test('notes show next to the stop, trip or stoptime they reference', async (t) =
     'timetable_notes_references.txt':
       'note_id,timetable_id,trip_id,stop_id,stop_sequence,show_on_stoptime\n1,out,,,,\n2,,late,,,\n3,,,C,,\n4,,,A,0,\n5,,,B,3,\n6,,,B,3,1\n7,,late,C,,\n8,,,B,9,\n',
   });
-  delete config.templatePath;
-  await gtfsToHtml({
-    ...config,
-    showMap: false,
-    defaultOrientation: 'horizontal',
-  });
-  const page = readFileSync(
-    join(
-      config.outputPath,
-      readdirSync(config.outputPath, { recursive: true }).find((file) =>
-        file.endsWith('page.html'),
-      ),
-    ),
-    'utf8',
-  );
   const symbols = (html) =>
     [...html.matchAll(/data-note-id="[^"]*"><sup>([^<]*)</g)]
       .map(([, symbol]) => symbol)
@@ -1246,6 +1245,58 @@ test('notes show next to the stop, trip or stoptime they reference', async (t) =
     ['', '', ''],
   ]);
   assert.ok(!page.includes('No such visit'));
+});
+
+test('notes and footer entries only apply to displayed visits', async (t) => {
+  const page = await renderNotesPage(t, {
+    'stops.txt':
+      fixtureFiles['stops.txt'] +
+      'C,Gamma,37.02,-122.02\nD,Delta,37.03,-122.03\n',
+    'trips.txt':
+      'route_id,service_id,trip_id,direction_id\n4,s,local,0\n4,s,express,0\n4,s,short,0\n',
+    'stop_times.txt': [
+      'trip_id,arrival_time,departure_time,stop_id,stop_sequence',
+      'local,09:00:00,09:00:00,A,1',
+      'local,09:10:00,09:10:00,B,2',
+      'local,09:20:00,09:20:00,C,3',
+      'local,09:30:00,09:30:00,A,4',
+      'express,10:00:00,10:00:00,A,1',
+      'express,10:20:00,10:20:00,C,2',
+      'short,11:00:00,11:00:00,A,1',
+      'short,11:10:00,11:10:00,D,2',
+    ].join('\n'),
+    'timetable_stop_order.txt':
+      'timetable_id,stop_id,stop_sequence\nout,A,1\nout,B,2\nout,C,3\n',
+    'timetable_notes.txt': [
+      'note_id,symbol,note',
+      '1,a,At B',
+      '2,b,Express at C',
+      '3,c,Hidden return',
+      '4,d,Wrong trip sequence',
+      '5,e,Skipped stop',
+      '6,f,Filtered trip',
+    ].join('\n'),
+    'timetable_notes_references.txt': [
+      'note_id,trip_id,stop_id,stop_sequence,show_on_stoptime',
+      '1,,B,,1',
+      '2,express,C,2,',
+      '3,,A,4,',
+      '4,express,C,3,',
+      '5,express,B,,',
+      '6,short,,,',
+    ].join('\n'),
+  });
+
+  // B's header and local time, then the express time at C.
+  assert.deepEqual(
+    [...page.matchAll(/data-note-id="([^"]+)"/g)].map((match) => match[1]),
+    ['1', '1', '2'],
+  );
+  assert.match(page, /Express at C/);
+  assert.doesNotMatch(
+    page,
+    /Hidden return|Wrong trip sequence|Skipped stop|Filtered trip/,
+  );
 });
 
 test('hourly notes escape stop names and both maps preserve them as JSON', async (t) => {

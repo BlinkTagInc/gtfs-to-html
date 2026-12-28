@@ -193,6 +193,11 @@ export function getNotesForStoptime(
   notes: TimetableNoteLike[],
   stoptime: StoptimeLike,
 ) {
+  // A null sequence represents a no-service cell.
+  if (stoptime.stop_sequence === null) {
+    return [];
+  }
+
   return notes.filter((note) => {
     // Don't show if note applies only to a different stop_sequence.
     if (

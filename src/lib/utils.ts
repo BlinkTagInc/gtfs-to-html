@@ -424,8 +424,8 @@ const getDirectionHeadsignFromTimetable = async (
 const getTimetableNotesForTimetable = async (
   data: GtfsReader,
   timetable: FormattedTimetable,
-  config: Config,
 ) => {
+  const tripIds = getBaseTripIds(timetable.orderedTrips);
   const noteReferences = [
     // Get all notes for this timetable.
     ...(await data.timetableNotesReferences({
@@ -439,9 +439,7 @@ const getTimetableNotesForTimetable = async (
     })),
 
     // Get all notes for all trips in this timetable.
-    ...(await data.timetableNotesReferences({
-      trip_id: getBaseTripIds(timetable.orderedTrips),
-    })),
+    ...(await data.timetableNotesReferences({ trip_id: tripIds })),
 
     // Get all notes for all stops in this timetable.
     ...(await data.timetableNotesReferences({
@@ -452,42 +450,31 @@ const getTimetableNotesForTimetable = async (
     })),
   ];
 
-  const usedNoteReferences = [];
-  // Check if stop_sequence matches any trip.
-  for (const noteReference of noteReferences) {
-    if (noteReference.stop_sequence === null) {
-      usedNoteReferences.push(noteReference);
-      continue;
-    }
+  const usedNoteReferences = noteReferences.filter(
+    ({ note_id, trip_id, stop_id, stop_sequence }) => {
+      if (!stop_id) {
+        if (stop_sequence !== null) {
+          timetable.warnings?.push(
+            `Timetable Note Reference for note_id=${note_id} has a \`stop_sequence\` but no \`stop_id\` - ignoring`,
+          );
+          return false;
+        }
+        return !trip_id || tripIds.includes(trip_id);
+      }
 
-    // Note references with stop_sequence must also have stop_id.
-    if (noteReference.stop_id === '' || noteReference.stop_id === null) {
-      timetable.warnings?.push(
-        `Timetable Note Reference for note_id=${noteReference.note_id} has a \`stop_sequence\` but no \`stop_id\` - ignoring`,
+      // The trip and sequence must match the same displayed visit.
+      return timetable.stops.some(
+        (stop) =>
+          stop.stop_id === stop_id &&
+          stop.trips.some(
+            (cell) =>
+              cell.stop_sequence !== null &&
+              (!trip_id || cell.trip_id === trip_id) &&
+              (stop_sequence === null || cell.stop_sequence === stop_sequence),
+          ),
       );
-      continue;
-    }
-
-    // Stops that are not displayed can't have a note.
-    if (
-      !timetable.stops.some((stop) => stop.stop_id === noteReference.stop_id)
-    ) {
-      continue;
-    }
-
-    // `stop.trips` isn't filled in until `formatStops`, so check the trips.
-    const hasMatchingStoptime = timetable.orderedTrips.some((trip) =>
-      trip.stoptimes.some(
-        (stoptime) =>
-          stoptime.stop_id === noteReference.stop_id &&
-          stoptime.stop_sequence === noteReference.stop_sequence,
-      ),
-    );
-
-    if (hasMatchingStoptime) {
-      usedNoteReferences.push(noteReference);
-    }
-  }
+    },
+  );
 
   // Only the reference determines where a note appears.
   const notes = (
@@ -1757,11 +1744,6 @@ const formatTimetables = async (
         // label available to existing templates that read timetable_label directly.
         timetable.timetableLabelOverride = timetable.timetable_label ?? null;
         timetable.timetable_label = formatTimetableLabel(timetable);
-        timetable.notes = await getTimetableNotesForTimetable(
-          data,
-          timetable,
-          config,
-        );
 
         // Apply the final timetable filters before selecting map geometry.
         timetable.orderedTrips = filterTrips(timetable, calendars, config);
@@ -1774,8 +1756,8 @@ const formatTimetables = async (
           );
         }
 
-        // Format stops after all timetable properties are assigned
         timetable.stops = formatStops(timetable, config);
+        timetable.notes = await getTimetableNotesForTimetable(data, timetable);
 
         if (isNullOrEmpty(timetable.direction_name)) {
           timetable.direction_name = await getDirectionHeadsignFromTimetable(
