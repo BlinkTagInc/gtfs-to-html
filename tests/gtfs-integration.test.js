@@ -294,6 +294,9 @@ test('frequency trips retain post-midnight seconds, extensions, and base-trip ma
   assert.equal(timetable.orderedTrips[0].stoptimes[0].arrival_time, '25:00:00');
   assert.equal(timetable.stops[0].stop_city, 'Test City');
   assert.equal(timetable.notes[0].note, 'Test note');
+  assert.equal(timetable.notes[0].symbol, '*');
+  assert.equal(timetable.notes[0].trip_id, 'out');
+  assert.equal('scope' in timetable.notes[0], false);
   assert.ok(
     timetable.geojson.features.some(
       (feature) => feature.geometry.type === 'MultiLineString',

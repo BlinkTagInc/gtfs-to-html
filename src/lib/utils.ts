@@ -489,10 +489,12 @@ const getTimetableNotesForTimetable = async (
     }
   }
 
+  // Only the reference determines where a note appears.
   const notes = (
-    await data.timetableNotes({
-      note_id: usedNoteReferences.map((noteReference) => noteReference.note_id),
-    })
+    await data.timetableNotes(
+      { note_id: usedNoteReferences.map(({ note_id }) => note_id) },
+      ['note_id', 'symbol', 'note'],
+    )
   ).map((note) => ({ ...note }));
 
   // Assign symbols to each note if unassigned. Use a-z then default to integers.
@@ -509,8 +511,6 @@ const getTimetableNotesForTimetable = async (
   }
 
   const formattedNotes = usedNoteReferences.map((noteReference) => ({
-    // Rows of `timetable_notes` also have empty `trip_id`, `stop_id` and other
-    // reference fields, so the reference has to come last.
     ...notes.find((note) => note.note_id === noteReference.note_id),
     ...noteReference,
   }));
