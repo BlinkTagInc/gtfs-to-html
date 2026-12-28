@@ -26,7 +26,8 @@
     "Pawajoro",
     "Andrea Mignone",
     "Evo Stamatov",
-    "Sebastian Knopf"
+    "Sebastian Knopf",
+    "c0bra05"
   ],
   "type": "module",
   "main": "./dist/index.js",
