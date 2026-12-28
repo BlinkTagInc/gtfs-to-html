@@ -53,7 +53,7 @@ import {
   updateStoptimesByOffset,
 } from './formatters.js';
 import { getTimetableGeoJSON, getAgencyGeoJSON } from './geojson-utils.js';
-import { getBaseTripIds } from './trip-id-utils.js';
+import { getBaseTripId, getBaseTripIds } from './trip-id-utils.js';
 import {
   calendarToCalendarCode,
   combineCalendars,
@@ -469,7 +469,7 @@ const getTimetableNotesForTimetable = async (
           stop.trips.some(
             (cell) =>
               cell.stop_sequence !== null &&
-              (!trip_id || cell.trip_id === trip_id) &&
+              (!trip_id || getBaseTripId(cell) === trip_id) &&
               (stop_sequence === null || cell.stop_sequence === stop_sequence),
           ),
       );
@@ -766,11 +766,10 @@ const generateTripsByFrequencies = (
       offset += frequency.headway_secs
     ) {
       const newTrip = cloneDeep(resetTrip);
-      trips.push({
-        ...newTrip,
-        trip_id: `${resetTrip.trip_id}_freq_${trips.length}`,
-        stoptimes: updateStoptimesByOffset(newTrip, offset),
-      });
+      newTrip.baseTripId = resetTrip.trip_id;
+      newTrip.trip_id = `${resetTrip.trip_id}_freq_${trips.length}`;
+      newTrip.stoptimes = updateStoptimesByOffset(newTrip, offset);
+      trips.push(newTrip);
     }
   }
 

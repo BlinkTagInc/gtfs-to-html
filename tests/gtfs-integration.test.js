@@ -291,6 +291,15 @@ test('frequency trips retain post-midnight seconds, extensions, and base-trip ma
     (row) => row.direction_id === 0,
   );
   assert.equal(timetable.orderedTrips.length, 2);
+  const runIds = timetable.orderedTrips.map((trip) => trip.trip_id);
+  assert.deepEqual(runIds, ['out_freq_0', 'out_freq_1']);
+  assert.deepEqual(timetable.trip_ids, ['out']);
+  for (const stop of timetable.stops) {
+    assert.deepEqual(
+      stop.trips.map((cell) => cell.trip_id),
+      runIds,
+    );
+  }
   assert.equal(timetable.orderedTrips[0].stoptimes[0].arrival_time, '25:00:00');
   assert.equal(timetable.stops[0].stop_city, 'Test City');
   assert.equal(timetable.notes[0].note, 'Test note');
@@ -1180,18 +1189,31 @@ test('borrowed db remains usable across multiple isolated sources', async (t) =>
   assert.equal(pages(config.outputPath).length, 2);
 });
 
-async function renderNotesPage(t, files) {
+async function renderNotesPage(t, files, defaultOrientation = 'horizontal') {
   const { config } = setup(t, files);
   delete config.templatePath;
   await gtfsToHtml({
     ...config,
     showMap: false,
-    defaultOrientation: 'horizontal',
+    defaultOrientation,
   });
   const file = readdirSync(config.outputPath, { recursive: true }).find(
     (name) => name.endsWith('page.html'),
   );
   return readFileSync(join(config.outputPath, file), 'utf8');
+}
+
+function noteSymbols(html) {
+  return [...html.matchAll(/data-note-id="[^"]*"><(?:sup|span)>([^<]*)</g)]
+    .map(([, symbol]) => symbol)
+    .join('');
+}
+
+function noteCells(row) {
+  return row
+    .split(/<t[hd][\s>]/)
+    .slice(1)
+    .map(noteSymbols);
 }
 
 test('notes show next to the stop, trip or stoptime they reference', async (t) => {
@@ -1223,21 +1245,12 @@ test('notes show next to the stop, trip or stoptime they reference', async (t) =
     'timetable_notes_references.txt':
       'note_id,timetable_id,trip_id,stop_id,stop_sequence,show_on_stoptime\n1,out,,,,\n2,,late,,,\n3,,,C,,\n4,,,A,0,\n5,,,B,3,\n6,,,B,3,1\n7,,late,C,,\n8,,,B,9,\n',
   });
-  const symbols = (html) =>
-    [...html.matchAll(/data-note-id="[^"]*"><sup>([^<]*)</g)]
-      .map(([, symbol]) => symbol)
-      .join('');
-  const cells = (row) =>
-    row
-      .split(/<t[hd][\s>]/)
-      .slice(1)
-      .map(symbols);
   const [heading, table] = page.split('<table');
   const [header, ...stops] = table.split('<tr').slice(1);
 
-  assert.equal(symbols(heading), 'h');
-  assert.deepEqual(cells(header), ['', '', 'i']);
-  assert.deepEqual(stops.map(cells), [
+  assert.equal(noteSymbols(heading), 'h');
+  assert.deepEqual(noteCells(header), ['', '', 'i']);
+  assert.deepEqual(stops.map(noteCells), [
     ['k', '', ''],
     ['', '', ''],
     ['j', '', 'n'],
@@ -1245,6 +1258,39 @@ test('notes show next to the stop, trip or stoptime they reference', async (t) =
     ['', '', ''],
   ]);
   assert.ok(!page.includes('No such visit'));
+});
+
+test('frequency runs inherit trip and stop time notes without marking scheduled trips', async (t) => {
+  // A scheduled trip can have a real GTFS ID that looks like a generated ID.
+  const files = {
+    'trips.txt':
+      'route_id,service_id,trip_id,direction_id\n4,s,out,0\n4,s,out_freq_9,0\n',
+    'stop_times.txt': [
+      'trip_id,arrival_time,departure_time,stop_id,stop_sequence',
+      'out,09:00:00,09:00:00,A,1',
+      'out,09:10:00,09:10:00,B,2',
+      'out_freq_9,10:00:00,10:00:00,A,1',
+      'out_freq_9,10:10:00,10:10:00,B,2',
+    ].join('\n'),
+    'frequencies.txt':
+      'trip_id,start_time,end_time,headway_secs,exact_times\nout,09:00:00,10:00:00,1800,1\n',
+    'timetable_notes.txt':
+      'note_id,symbol,note\nrun,r,Every run\nvisit,v,At B\nfixed,f,Scheduled trip\n',
+    'timetable_notes_references.txt':
+      'note_id,trip_id,stop_id,stop_sequence,show_on_stoptime\nrun,out,,,1\nvisit,out,B,2,\nfixed,out_freq_9,,,\n',
+  };
+  const markers = (page) => page.split('<tr').slice(1).map(noteCells);
+  assert.deepEqual(markers(await renderNotesPage(t, files)), [
+    ['', 'r', 'r', 'f'],
+    ['', 'r', 'r', ''],
+    ['', 'rv', 'rv', ''],
+  ]);
+  assert.deepEqual(markers(await renderNotesPage(t, files, 'vertical')), [
+    ['', '', ''],
+    ['r', 'r', 'rv'],
+    ['r', 'r', 'rv'],
+    ['f', '', ''],
+  ]);
 });
 
 test('notes and footer entries only apply to displayed visits', async (t) => {

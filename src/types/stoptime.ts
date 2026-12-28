@@ -9,6 +9,7 @@ export type FormattedStopTime = Omit<
   // Overridden to allow `null`, used as a sentinel for a synthetic stoptime
   // representing a trip that doesn't stop at a given stop.
   stop_sequence: number | null;
+  baseTripId?: string;
   id?: string | number | null;
   type?: 'arrival' | 'departure';
   classes?: string[];

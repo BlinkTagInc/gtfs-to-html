@@ -18,6 +18,8 @@ export interface BlockTrip extends Pick<
 }
 
 export interface FormattedTrip extends Mutable<Row<Gtfs.Trips>> {
+  /** Original GTFS trip ID for a generated frequency run. */
+  baseTripId?: string;
   alertStopIds?: string[];
   stoptimes: FormattedStopTime[];
   firstStoptime?: number;

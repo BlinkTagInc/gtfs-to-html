@@ -1,4 +1,5 @@
 import { every, isNil } from 'lodash-es';
+import { getBaseTripId, type TripIdentity } from './trip-id-utils.ts';
 
 export { default as isValidHttpUrl } from './is-valid-http-url.ts';
 
@@ -48,13 +49,8 @@ interface StopWithTrips {
   trips: { stop_sequence?: number | null }[];
 }
 
-interface TripLike {
-  trip_id: string;
-}
-
-interface StoptimeLike {
+interface StoptimeLike extends TripIdentity {
   stop_id: string;
-  trip_id: string;
   stop_sequence?: number | null;
 }
 
@@ -175,15 +171,12 @@ export function getNotesForStop(
 /*
  * Return an array of all timetable notes for a specific trip.
  */
-export function getNotesForTrip(notes: TimetableNoteLike[], trip: TripLike) {
-  return notes.filter((note) => {
-    // Don't show if note applies only to a specific stop.
-    if (note.stop_id) {
-      return false;
-    }
-
-    return note.trip_id === trip.trip_id;
-  });
+export function getNotesForTrip(
+  notes: TimetableNoteLike[],
+  trip: TripIdentity,
+) {
+  const tripId = getBaseTripId(trip);
+  return notes.filter((note) => !note.stop_id && note.trip_id === tripId);
 }
 
 /*
@@ -198,6 +191,7 @@ export function getNotesForStoptime(
     return [];
   }
 
+  const tripId = getBaseTripId(stoptime);
   return notes.filter((note) => {
     // Don't show if note applies only to a different stop_sequence.
     if (
@@ -219,15 +213,13 @@ export function getNotesForStoptime(
     // Show notes that apply to all stops of this trip if `show_on_stoptime` is true.
     if (
       !note.stop_id &&
-      note.trip_id === stoptime.trip_id &&
+      note.trip_id === tripId &&
       note.show_on_stoptime === 1
     ) {
       return true;
     }
 
-    return (
-      note.trip_id === stoptime.trip_id && note.stop_id === stoptime.stop_id
-    );
+    return note.trip_id === tripId && note.stop_id === stoptime.stop_id;
   });
 }
 

@@ -523,6 +523,9 @@ export function updateStoptimesByOffset(
       offsetSeconds,
     );
     stoptime.trip_id = trip.trip_id;
+    if (trip.baseTripId !== undefined) {
+      stoptime.baseTripId = trip.baseTripId;
+    }
     return stoptime;
   });
 }
