@@ -1,7 +1,8 @@
 allowBuilds:
   puppeteer: true
+minimumReleaseAgeExclude:
+  - js-beautify@2.1.0
 overrides:
   'js-beautify@2.0.3>glob@13': 14.0.6
-  'minimatch@>=7.0.0 <11.0.10': '~11.0.17'
   # The published bindings include generated code. Only their build uses the CLI.
   'gtfs-realtime-bindings@3.0.0>protobufjs-cli': '-'

@@ -1,12 +1,12 @@
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import cssEscape from 'css.escape';
-import { createWriteStream } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import {
   access,
   cp,
   copyFile,
+  glob,
   mkdir,
   readdir,
   readFile,
@@ -16,7 +16,6 @@ import { homedir } from 'node:os';
 
 import * as _ from 'lodash-es';
 import { uniqBy } from 'lodash-es';
-import { ZipArchive } from 'archiver';
 import beautify from 'js-beautify';
 import xss from 'xss';
 import { renderFile } from 'pug';
@@ -24,6 +23,7 @@ import puppeteer from 'puppeteer';
 import sanitize from 'sanitize-filename';
 import { marked } from 'marked';
 
+import { archiveFiles } from '../io/zip.js';
 import {
   isNullOrEmpty,
   formatDays,
@@ -272,19 +272,19 @@ export async function copyStaticAssets(config: Config, outputPath: string) {
 /*
  * Zips the content of the specified folder.
  */
-export function zipFolder(outputPath: string) {
-  const output = createWriteStream(join(outputPath, 'timetables.zip'));
-  const archive = new ZipArchive();
-
-  return new Promise((resolve, reject) => {
-    output.on('close', resolve);
-    archive.on('error', reject);
-    archive.pipe(output);
-    archive.glob('**/*.{txt,css,js,png,jpg,jpeg,svg,csv,pdf,html}', {
-      cwd: outputPath,
-    });
-    archive.finalize();
+export async function zipFolder(outputPath: string) {
+  const files: string[] = [];
+  const entries = glob('**/*.{txt,css,js,png,jpg,jpeg,svg,csv,pdf,html}', {
+    cwd: outputPath,
+    withFileTypes: true,
   });
+  for await (const entry of entries) {
+    if (entry.isFile()) {
+      const name = relative(outputPath, join(entry.parentPath, entry.name));
+      files.push(name.split(sep).join('/'));
+    }
+  }
+  await archiveFiles(outputPath, files.sort());
 }
 
 /*

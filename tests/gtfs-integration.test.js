@@ -16,6 +16,7 @@ import test from 'node:test';
 import { Gtfs } from 'gtfs';
 import gtfsToHtml from '../dist/index.js';
 import { fixtureFiles } from './fixtures/feed.js';
+import { assertArchiveMatchesFiles } from './helpers/zip.js';
 
 function setup(t, overrides = {}) {
   const root = mkdtempSync(join(tmpdir(), 'gtfs-html-integration-'));
@@ -139,6 +140,30 @@ test('generation preserves the captured timetable contract and CSV output; memor
       ),
     );
   }
+});
+
+test('zipOutput returns one archive with separate CSV paths for each source', async (t) => {
+  const { feed, config } = setup(t);
+  const agencies = ['one', 'two'].map((agencyKey) => ({
+    agencyKey,
+    path: feed,
+  }));
+  const archivePath = await gtfsToHtml({
+    ...config,
+    agencies,
+    outputFormat: 'csv',
+    zipOutput: true,
+  });
+  assert.equal(archivePath, join(config.outputPath, 'timetables.zip'));
+  await assertArchiveMatchesFiles({
+    archivePath,
+    outputDirectory: config.outputPath,
+    files: agencies.flatMap(({ agencyKey }) => [
+      `source-${agencyKey}/log.txt`,
+      `source-${agencyKey}/20260101-20261231/back_4_1_mon-sun.csv`,
+      `source-${agencyKey}/20260101-20261231/out_4_0_mon-sun.csv`,
+    ]),
+  });
 });
 
 test('overlapping source IDs remain isolated, including calendars, extensions, output paths and reopen', async (t) => {

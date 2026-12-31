@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -9,9 +10,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
+import { assertArchiveMatchesFiles } from './helpers/zip.js';
 
 // Set GTFS_TO_HTML_PACKAGE_ROOT to exercise an installed npm tarball.
 // Also set GTFS_TO_HTML_BIN to test its CLI from an unrelated working directory.
@@ -65,7 +67,7 @@ test('full HTML exports copy and refresh the packaged MapLibre assets', async (t
     'css/maplibre-gl-geocoder.css',
   ];
   for (let run = 0; run < 2; run += 1) {
-    const runConfig = { ...config, skipImport: run > 0 };
+    const runConfig = { ...config, skipImport: run > 0, zipOutput: run > 0 };
     if (process.env.GTFS_TO_HTML_BIN) {
       const configPath = join(root, 'config.json');
       writeFileSync(configPath, JSON.stringify(runConfig));
@@ -92,9 +94,19 @@ test('full HTML exports copy and refresh the packaged MapLibre assets', async (t
     assert.ok(html.includes('js/maplibre-gl.js'));
     assert.ok(html.includes('css/maplibre-gl.css'));
     if (run === 0) {
+      assert.ok(!existsSync(join(outputPath, 'timetables.zip')));
       for (const asset of assets) {
         writeFileSync(join(outputPath, asset), 'stale asset');
       }
+    } else {
+      const files = readdirSync(outputPath, { recursive: true }).filter(
+        (name) => /\.(html|txt|js|css)$/.test(name),
+      );
+      await assertArchiveMatchesFiles({
+        archivePath: join(outputPath, 'timetables.zip'),
+        outputDirectory: outputPath,
+        files: files.map((name) => name.split(sep).join('/')),
+      });
     }
   }
 });

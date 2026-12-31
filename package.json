@@ -57,15 +57,14 @@
   "dependencies": {
     "@turf/helpers": "^7.5.1",
     "@turf/simplify": "^7.5.1",
-    "archiver": "^8.0.0",
     "cli-table": "^0.3.11",
     "css.escape": "^1.5.1",
     "csv-stringify": "^6.9.0",
     "express": "^5.3.0",
-    "gtfs": "5.0.0-beta.5",
-    "js-beautify": "^2.0.3",
+    "gtfs": "5.0.0-beta.6",
+    "js-beautify": "^2.1.0",
     "lodash-es": "^4.18.1",
-    "marked": "^18.4.4",
+    "marked": "^18.4.5",
     "moment": "^2.31.0",
     "pug": "^3.0.4",
     "puppeteer": "^26.3.0",
@@ -73,11 +72,11 @@
     "toposort": "^2.0.2",
     "xss": "^1.0.17",
     "yargs": "^18.2.1",
+    "yazl": "^3.3.1",
     "yoctocolors": "^2.2.0"
   },
   "devDependencies": {
     "@maplibre/maplibre-gl-geocoder": "^1.10.0",
-    "@types/archiver": "^8.0.0",
     "@types/cli-table": "^0.3.4",
     "@types/css.escape": "^1.5.2",
     "@types/express": "^5.0.6",
@@ -87,20 +86,22 @@
     "@types/pug": "^2.0.10",
     "@types/toposort": "^2.0.7",
     "@types/yargs": "^17.0.35",
+    "@types/yazl": "^3.3.1",
     "gtfs-realtime-pbf-js-module": "^1.0.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "maplibre-gl": "^6.23.1",
-    "oxlint": "1.99.0",
+    "oxlint": "1.100.0",
     "pbf": "^5.2.1",
     "prettier": "^3.10.3",
-    "tsdown": "^0.23.12",
-    "typescript": "^7.1.2"
+    "tsdown": "^0.23.13",
+    "typescript": "^7.1.2",
+    "yauzl": "^3.4.0"
   },
   "engines": {
     "node": ">=24.22.3"
   },
-  "packageManager": "pnpm@12.30.1",
+  "packageManager": "pnpm@12.31.0",
   "release-it": {
     "github": {
       "release": true
