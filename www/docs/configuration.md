@@ -638,6 +638,8 @@ If you'd rather just get all stops and route info as GeoJSON, see [gtfs-to-geojs
 
 {String} A string defining time format using moment.js tokens. [See full list of formatting options](https://momentjs.com/docs/#/displaying/format/). **Optional.** Defaults to `h:mma` which yields "8:36pm".
 
+Avoid timezone offset tokens (`Z` and `ZZ`). Times are formatted internally using UTC to prevent daylight saving time adjustments. To display a timezone label, use a literal such as `h:mma [PT]`, which renders as `8:36pm PT`.
+
 ```json
 "timeFormat": "h:mma"
 ```

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## Fixed
+
+- Keep times between 2am and 3am correct when the clocks go forward
+
+### Updated
+
+- Dependency updates
+
 ## [2.16.2] - 2026-12-30
 
 ### Updated

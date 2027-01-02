@@ -1,7 +1,5 @@
 allowBuilds:
   puppeteer: true
-minimumReleaseAgeExclude:
-  - js-beautify@2.1.0
 overrides:
   'js-beautify@2.0.3>glob@13': 14.0.6
   # The published bindings include generated code. Only their build uses the CLI.

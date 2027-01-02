@@ -27,7 +27,8 @@
     "Andrea Mignone",
     "Evo Stamatov",
     "Sebastian Knopf",
-    "c0bra05"
+    "c0bra05",
+    "Subhash Gottumukkala <subhashgottumukkala17@gmail.com>"
   ],
   "type": "module",
   "main": "./dist/index.js",
