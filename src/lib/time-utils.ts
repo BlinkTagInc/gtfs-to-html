@@ -6,11 +6,12 @@ export type CalendarCode =
 
 /*
  * Convert a GTFS formatted time string into a moment less than 24 hours.
+ * Uses UTC because a local time may not exist on the day the clocks change.
  */
 export function fromGTFSTime(timeString: string | null) {
   const duration = moment.duration(timeString);
 
-  return moment({
+  return moment.utc({
     hour: duration.hours(),
     minute: duration.minutes(),
     second: duration.seconds(),
